@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>智能快递柜监控面板</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f4f0; color: #1a1a1a; }
+  .header { background: #fff; border-bottom: 1px solid #e5e5e5; padding: 14px 24px;
+            display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 17px; font-weight: 500; }
+  .header p  { font-size: 13px; color: #888; margin-top: 2px; }
+  .header-btns { display: flex; gap: 8px; }
+  button { font-size: 13px; padding: 7px 16px; border-radius: 7px;
+           border: 1px solid #d5d5d5; background: #fff; cursor: pointer; }
+  button:hover { background: #f5f4f0; }
+  button.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  button.primary:hover { background: #333; }
+  .main { max-width: 1000px; margin: 24px auto; padding: 0 24px; }
+  .stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .stat { background: #fff; border-radius: 10px; border: 1px solid #e5e5e5; padding: 14px 16px; }
+  .stat-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .stat-val { font-size: 26px; font-weight: 500; }
+  .stat-val.ok   { color: #1a7a4a; }
+  .stat-val.err  { color: #c0392b; }
+  .stat-val.warn { color: #b45800; }
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .panel { background: #fff; border-radius: 10px; border: 1px solid #e5e5e5; padding: 16px; }
+  .panel-title { font-size: 12px; font-weight: 500; color: #888; text-transform: uppercase;
+                 letter-spacing: .05em; margin-bottom: 12px; }
+  .zone-label { font-size: 12px; color: #aaa; margin: 10px 0 6px; }
+  .zone-label:first-child { margin-top: 0; }
+  .locker-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+  .locker-cell { border-radius: 7px; padding: 8px 6px; border: 1px solid #e5e5e5; text-align: center; }
+  .locker-cell.available { background: #eafaf3; border-color: #a3d9bd; }
+  .locker-cell.occupied  { background: #fafafa; }
+  .locker-cell.overstay  { background: #fff8ec; border-color: #f5c97a; }
+  .locker-id     { font-size: 13px; font-weight: 500; }
+  .locker-size   { font-size: 10px; color: #aaa; margin: 1px 0; }
+  .locker-status { font-size: 10px; }
+  .available .locker-status { color: #1a7a4a; }
+  .occupied  .locker-status { color: #888; }
+  .overstay  .locker-status { color: #b45800; }
+  .locker-parcel { font-size: 10px; color: #aaa; }
+  .locker-hours  { font-size: 10px; color: #b45800; }
+  .log-list { max-height: 300px; overflow-y: auto; }
+  .log-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0;
+             border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+  .log-row:last-child { border-bottom: none; }
+  .log-time { font-size: 11px; color: #bbb; min-width: 56px; padding-top: 2px; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500; white-space: nowrap; }
+  .badge.success { background: #eafaf3; color: #1a7a4a; }
+  .badge.error   { background: #fef0ef; color: #c0392b; }
+  .badge.warning { background: #fff8ec; color: #b45800; }
+  .badge.pickup  { background: #eef4ff; color: #1a56db; }
+  .log-msg { color: #333; flex: 1; line-height: 1.4; }
+  .empty-log { color: #bbb; font-size: 13px; padding: 12px 0; text-align: center; }
+  .pickup-panel { background: #fff; border-radius: 10px; border: 1px solid #e5e5e5; padding: 16px; margin-bottom: 16px; }
+  .pickup-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .pickup-row input { flex: 1; font-size: 14px; padding: 8px 12px; border-radius: 7px;
+                      border: 1px solid #d5d5d5; letter-spacing: .15em; outline: none; }
+  .pickup-row input:focus { border-color: #1a1a1a; }
+  .pickup-result { font-size: 13px; padding: 10px 12px; border-radius: 7px; display: none; margin-top: 4px; }
+  .pickup-result.ok  { background: #eafaf3; color: #1a7a4a; }
+  .pickup-result.err { background: #fef0ef; color: #c0392b; }
+  .overstay-panel { background: #fff8ec; border-radius: 10px; border: 1px solid #f5c97a;
+                    padding: 16px; display: none; margin-bottom: 16px; }
+  .overstay-title { font-size: 12px; font-weight: 500; color: #b45800;
+                    text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+  .overstay-row { font-size: 13px; color: #7a4800; padding: 5px 0; border-bottom: 1px solid #f5e0a0; }
+  .overstay-row:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>智能快递柜监控面板</h1>
+    <p>BANK-001 · 实时状态</p>
+  </div>
+  <div class="header-btns">
+    <button onclick="resetBank()">重置</button>
+    <button class="primary" onclick="runBatch()">运行新批次</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="stats">
+    <div class="stat"><div class="stat-label">格口总数</div><div class="stat-val" id="s-total">—</div></div>
+    <div class="stat"><div class="stat-label">空闲</div><div class="stat-val ok" id="s-available">—</div></div>
+    <div class="stat"><div class="stat-label">已占用</div><div class="stat-val" id="s-occupied">—</div></div>
+    <div class="stat"><div class="stat-label">滞留件</div><div class="stat-val warn" id="s-overstay">—</div></div>
+  </div>
+
+  <div id="overstay-panel" class="overstay-panel">
+    <div class="overstay-title">⚠ 滞留件提醒（超过48小时未取）</div>
+    <div id="overstay-list"></div>
+  </div>
+
+  <div class="panels">
+    <div class="panel">
+      <div class="panel-title">格口状态</div>
+      <div id="locker-grid"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">分拣日志</div>
+      <div class="log-list" id="log-list">
+        <div class="empty-log">等待运行...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pickup-panel">
+    <div class="panel-title">用户取件</div>
+    <div class="pickup-row">
+      <input type="text" id="pickup-input" placeholder="输入6位取件码" maxlength="6"
+             onkeydown="if(event.key==='Enter') doPickup()">
+      <button class="primary" onclick="doPickup()">确认取件</button>
+    </div>
+    <div class="pickup-result" id="pickup-result"></div>
+  </div>
+
+</div>
+
+<script>
+function now() {
+  return new Date().toLocaleTimeString('zh', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+
+function renderBank(data) {
+  document.getElementById('s-total').textContent     = data.stats.total;
+  document.getElementById('s-available').textContent = data.stats.available;
+  document.getElementById('s-occupied').textContent  = data.stats.occupied;
+  document.getElementById('s-overstay').textContent  = data.stats.overstay;
+
+  const grid = document.getElementById('locker-grid');
+  grid.innerHTML = '';
+  for (const [zone, lockers] of Object.entries(data.zones)) {
+    const zlabel = document.createElement('div');
+    zlabel.className = 'zone-label';
+    zlabel.textContent = zone + ' 区';
+    grid.appendChild(zlabel);
+    const row = document.createElement('div');
+    row.className = 'locker-grid';
+    for (const l of lockers) {
+      const cellClass = l.overstay ? 'overstay' : l.status;
+      const statusLabel = l.overstay ? '滞留' : (l.status === 'available' ? '空闲' : '已占用');
+      const hoursHtml  = l.hours_stored ? `<div class="locker-hours">${l.hours_stored}h</div>` : '';
+      const parcelHtml = l.parcel ? `<div class="locker-parcel">${l.parcel}</div>` : '';
+      row.innerHTML += `<div class="locker-cell ${cellClass}">
+        <div class="locker-id">${l.id}</div>
+        <div class="locker-size">${l.size}</div>
+        <div class="locker-status">${statusLabel}</div>
+        ${parcelHtml}${hoursHtml}
+      </div>`;
+    }
+    grid.appendChild(row);
+  }
+
+  const panel = document.getElementById('overstay-panel');
+  const list  = document.getElementById('overstay-list');
+  if (data.stats.overstay > 0) {
+    panel.style.display = 'block';
+    list.innerHTML = '';
+    for (const [zone, lockers] of Object.entries(data.zones)) {
+      for (const l of lockers) {
+        if (l.overstay) {
+          list.innerHTML += `<div class="overstay-row">
+            格口 ${l.id}｜包裹 ${l.parcel}｜已存放 ${l.hours_stored} 小时
+          </div>`;
+        }
+      }
+    }
+  } else {
+    panel.style.display = 'none';
+  }
+}
+
+function appendLogs(newLogs) {
+  const list = document.getElementById('log-list');
+  const empty = list.querySelector('.empty-log');
+  if (empty) empty.remove();
+  for (const log of newLogs) {
+    const row = document.createElement('div');
+    row.className = 'log-row';
+    const typeLabel = {success:'成功', error:'异常', warning:'警告', pickup:'取件'}[log.type] || log.type;
+    row.innerHTML = `<span class="log-time">${now()}</span>
+      <span class="badge ${log.type}">${typeLabel}</span>
+      <span class="log-msg">${log.msg}</span>`;
+    list.insertBefore(row, list.firstChild);
+  }
+}
+
+async function loadStatus() {
+  const res = await fetch('/api/status');
+  renderBank(await res.json());
+}
+
+async function runBatch() {
+  const res = await fetch('/api/run', {method: 'POST'});
+  const data = await res.json();
+  renderBank(data.bank);
+  appendLogs(data.logs);
+}
+
+async function doPickup() {
+  const code = document.getElementById('pickup-input').value.trim();
+  const resultEl = document.getElementById('pickup-result');
+  if (!code) return;
+  const res = await fetch('/api/pickup', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({code})
+  });
+  const data = await res.json();
+  resultEl.style.display = 'block';
+  resultEl.className = 'pickup-result ' + (data.ok ? 'ok' : 'err');
+  resultEl.textContent = data.msg;
+  if (data.ok) {
+    document.getElementById('pickup-input').value = '';
+    renderBank(data.bank);
+    appendLogs([data.log]);
+    setTimeout(() => { resultEl.style.display = 'none'; }, 3000);
+  }
+}
+
+async function resetBank() {
+  const res = await fetch('/api/reset', {method: 'POST'});
+  const data = await res.json();
+  renderBank(data.bank);
+  document.getElementById('log-list').innerHTML = '<div class="empty-log">等待运行...</div>';
+  document.getElementById('pickup-result').style.display = 'none';
+}
+
+loadStatus();
+</script>
+</body>
+</html>

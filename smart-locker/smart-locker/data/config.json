@@ -1,0 +1,32 @@
+{
+  "bank_id": "BANK-001",
+  "zones": [
+    {
+      "zone": "A",
+      "lockers": [
+        {"id": "A1", "size": "small"},
+        {"id": "A2", "size": "small"},
+        {"id": "A3", "size": "medium"},
+        {"id": "A4", "size": "medium"}
+      ]
+    },
+    {
+      "zone": "B",
+      "lockers": [
+        {"id": "B1", "size": "large"},
+        {"id": "B2", "size": "small"},
+        {"id": "B3", "size": "small"},
+        {"id": "B4", "size": "medium"}
+      ]
+    },
+    {
+      "zone": "C",
+      "lockers": [
+        {"id": "C1", "size": "medium"},
+        {"id": "C2", "size": "large"},
+        {"id": "C3", "size": "small"},
+        {"id": "C4", "size": "small"}
+      ]
+    }
+  ]
+}
