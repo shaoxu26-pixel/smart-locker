@@ -15,11 +15,11 @@ class Scheduler:
         self.w3 = w3
 
     def assign(self, parcel: Parcel) -> Locker:
-        available = self.bank.available_lockers()
+        available = [l for l in self.bank.available_lockers() if self._fits(parcel, l)]
         if not available:
-            available = self._rebalance()
+            available = [l for l in self._rebalance() if self._fits(parcel, l)]
             if not available:
-                raise SchedulerError(f"格口已满，无法分配包裹 {parcel.parcel_id}")
+                raise SchedulerError(f"没有能放下包裹 {parcel.parcel_id} 的空格口")
 
         scored = []
         for locker in available:
@@ -39,8 +39,13 @@ class Scheduler:
             self.w3 * self._zone_balance_score(locker)
         )
 
+    SIZE_ORDER = {ParcelSize.SMALL: 0, ParcelSize.MEDIUM: 1, ParcelSize.LARGE: 2}
+
+    def _fits(self, parcel: Parcel, locker: Locker) -> bool:
+        return self.SIZE_ORDER[locker.size] >= self.SIZE_ORDER[parcel.size]
+
     def _size_score(self, parcel: Parcel, locker: Locker) -> float:
-        size_order = {ParcelSize.SMALL: 0, ParcelSize.MEDIUM: 1, ParcelSize.LARGE: 2}
+        size_order = self.SIZE_ORDER
         diff = size_order[locker.size] - size_order[parcel.size]
         if diff < 0:
             return 0.0
@@ -52,11 +57,13 @@ class Scheduler:
             return 0.1
 
     def _user_concentration_score(self, parcel: Parcel, locker: Locker) -> float:
-        same_zone_count = 0
-        for l in self.bank.lockers.values():
-            if l.zone == locker.zone and l.status == LockerStatus.OCCUPIED:
-                same_zone_count += 1
-        return min(same_zone_count / 10.0, 1.0)
+        """同一收件人的包裹尽量放在同一区域，方便一次取完"""
+        same_user = sum(
+            1 for l in self.bank.lockers.values()
+            if l.zone == locker.zone and l.status == LockerStatus.OCCUPIED
+            and l.current_recipient_id == parcel.recipient_id
+        )
+        return min(same_user / 3.0, 1.0)
 
     def _zone_balance_score(self, locker: Locker) -> float:
         zone_lockers = [l for l in self.bank.lockers.values() if l.zone == locker.zone]
@@ -67,6 +74,7 @@ class Scheduler:
     def _lock(self, parcel: Parcel, locker: Locker):
         locker.status = LockerStatus.OCCUPIED
         locker.current_parcel_id = parcel.parcel_id
+        locker.current_recipient_id = parcel.recipient_id
         locker.stored_at = datetime.now()
         parcel.status = ParcelStatus.STORED
         parcel.assigned_locker = locker.locker_id
@@ -79,6 +87,7 @@ class Scheduler:
                 if now - locker.stored_at > timedelta(hours=48):
                     print(f"  [再平衡] 格口 {locker.locker_id} 超期，标记释放")
                     locker.status = LockerStatus.AVAILABLE
-                    locker.current_parcel_id = None
+                    locker.current_parcel_id = ""
+                    locker.current_recipient_id = ""
                     released.append(locker)
         return released

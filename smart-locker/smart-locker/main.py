@@ -1,4 +1,5 @@
 import json
+import os
 import random
 from datetime import datetime
 from core.models import Parcel, Locker, LockerBank, ParcelSize, ParcelStatus, LockerStatus
@@ -6,8 +7,11 @@ from core.recognizer import Recognizer, RecognitionError
 from core.scheduler import Scheduler, SchedulerError
 
 
+CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "config.json")
+
+
 def build_locker_bank() -> LockerBank:
-    with open("data/config.json", encoding="utf-8") as f:
+    with open(CONFIG_PATH, encoding="utf-8") as f:
         config = json.load(f)
 
     bank = LockerBank(bank_id=config["bank_id"])

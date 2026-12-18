@@ -1,0 +1,228 @@
+{
+ "assumed_sensor_model": {
+  "barcode_fail": 0.04,
+  "barcode_wrong": 0.02,
+  "rfid_fail": 0.05,
+  "rfid_wrong": 0.03,
+  "weight_sigma_g": 15,
+  "weight_tol_g": 60
+ },
+ "parcels_per_run": 10000,
+ "runs": 5,
+ "mean": {
+  "仅条码": {
+   "wrong_bin_pct": 1.53,
+   "manual_pct": 3.91,
+   "auto_correct_pct": 94.56
+  },
+  "条码 + RFID": {
+   "wrong_bin_pct": 0.18,
+   "manual_pct": 5.16,
+   "auto_correct_pct": 94.66
+  },
+  "条码 + RFID + 称重校验": {
+   "wrong_bin_pct": 0.01,
+   "manual_pct": 0.64,
+   "auto_correct_pct": 99.36
+  }
+ },
+ "per_run": {
+  "seed0": {
+   "仅条码": {
+    "wrong_bin_pct": 1.64,
+    "manual_pct": 3.8,
+    "auto_correct_pct": 94.56
+   },
+   "条码 + RFID": {
+    "wrong_bin_pct": 0.19,
+    "manual_pct": 5.41,
+    "auto_correct_pct": 94.4
+   },
+   "条码 + RFID + 称重校验": {
+    "wrong_bin_pct": 0.01,
+    "manual_pct": 0.66,
+    "auto_correct_pct": 99.33
+   }
+  },
+  "seed1": {
+   "仅条码": {
+    "wrong_bin_pct": 1.49,
+    "manual_pct": 4.04,
+    "auto_correct_pct": 94.47
+   },
+   "条码 + RFID": {
+    "wrong_bin_pct": 0.22,
+    "manual_pct": 4.9,
+    "auto_correct_pct": 94.88
+   },
+   "条码 + RFID + 称重校验": {
+    "wrong_bin_pct": 0.02,
+    "manual_pct": 0.64,
+    "auto_correct_pct": 99.34
+   }
+  },
+  "seed2": {
+   "仅条码": {
+    "wrong_bin_pct": 1.39,
+    "manual_pct": 3.91,
+    "auto_correct_pct": 94.7
+   },
+   "条码 + RFID": {
+    "wrong_bin_pct": 0.17,
+    "manual_pct": 5.01,
+    "auto_correct_pct": 94.82
+   },
+   "条码 + RFID + 称重校验": {
+    "wrong_bin_pct": 0.0,
+    "manual_pct": 0.63,
+    "auto_correct_pct": 99.37
+   }
+  },
+  "seed3": {
+   "仅条码": {
+    "wrong_bin_pct": 1.69,
+    "manual_pct": 4.03,
+    "auto_correct_pct": 94.28
+   },
+   "条码 + RFID": {
+    "wrong_bin_pct": 0.14,
+    "manual_pct": 5.27,
+    "auto_correct_pct": 94.59
+   },
+   "条码 + RFID + 称重校验": {
+    "wrong_bin_pct": 0.0,
+    "manual_pct": 0.64,
+    "auto_correct_pct": 99.36
+   }
+  },
+  "seed4": {
+   "仅条码": {
+    "wrong_bin_pct": 1.42,
+    "manual_pct": 3.78,
+    "auto_correct_pct": 94.8
+   },
+   "条码 + RFID": {
+    "wrong_bin_pct": 0.16,
+    "manual_pct": 5.21,
+    "auto_correct_pct": 94.63
+   },
+   "条码 + RFID + 称重校验": {
+    "wrong_bin_pct": 0.0,
+    "manual_pct": 0.61,
+    "auto_correct_pct": 99.39
+   }
+  }
+ },
+ "demo_routed": [
+  {
+   "t_ms": 280,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 0,
+   "bin": 1,
+   "dest": 1,
+   "reason": "条码=RFID，重量相符"
+  },
+  {
+   "t_ms": 570,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 1,
+   "bin": 2,
+   "dest": 2,
+   "reason": "按重量选定ID"
+  },
+  {
+   "t_ms": 860,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 2,
+   "bin": 3,
+   "dest": 3,
+   "reason": "条码=RFID，重量相符"
+  },
+  {
+   "t_ms": 1150,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 3,
+   "bin": 3,
+   "dest": 3,
+   "reason": "按重量选定ID"
+  },
+  {
+   "t_ms": 1440,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 4,
+   "bin": 1,
+   "dest": 1,
+   "reason": "条码=RFID，重量相符"
+  },
+  {
+   "t_ms": 1730,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 5,
+   "bin": 3,
+   "dest": 3,
+   "reason": "条码=RFID，重量相符"
+  },
+  {
+   "t_ms": 2020,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 6,
+   "bin": 0,
+   "dest": 0,
+   "reason": "条码=RFID，重量相符"
+  },
+  {
+   "t_ms": 2320,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 7,
+   "bin": 0,
+   "dest": 0,
+   "reason": "条码=RFID，重量相符"
+  },
+  {
+   "t_ms": 2610,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 8,
+   "bin": 3,
+   "dest": 3,
+   "reason": "条码=RFID，重量相符"
+  },
+  {
+   "t_ms": 2890,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 9,
+   "bin": 1,
+   "dest": 1,
+   "reason": "条码=RFID，重量相符"
+  },
+  {
+   "t_ms": 3190,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 10,
+   "bin": 0,
+   "dest": 0,
+   "reason": "条码=RFID，重量相符"
+  },
+  {
+   "t_ms": 3480,
+   "eye": false,
+   "state": "空闲",
+   "parcel": 11,
+   "bin": 1,
+   "dest": 1,
+   "reason": "条码=RFID，重量相符"
+  }
+ ],
+ "scan_ms": 10,
+ "debounce_scans": 3
+}

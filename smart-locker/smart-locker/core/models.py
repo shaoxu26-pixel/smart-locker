@@ -47,6 +47,7 @@ class Locker:
     zone: str                 # 区域，如 "A", "B", "C"
     status: LockerStatus = LockerStatus.AVAILABLE
     current_parcel_id: str = ""
+    current_recipient_id: str = ""
     stored_at: datetime = ""
 
     @property

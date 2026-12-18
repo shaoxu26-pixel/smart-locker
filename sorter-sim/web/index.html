@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>快递分拣机控制逻辑仿真</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#4a5368,#a3acc4);--zone:light-dark(#eef2ff,#131a33);--line:light-dark(#d6dcef,#27304f);--co:#1240e0;--co2:light-dark(#1240e0,#7f9cff);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#c81e1e,#ff7676);--ok:light-dark(#0f7a4a,#4ade9a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+h1,h2,h3,.num{font-family:"Space Grotesk","Noto Sans SC",sans-serif;line-height:1.1}
+h1{font-size:clamp(32px,6vw,50px);margin:0 0 10px;font-weight:600}
+h2{font-size:clamp(26px,4vw,38px);margin:0 0 6px;font-weight:600}
+h3{font-size:19px;margin:28px 0 8px;font-weight:600}
+a{color:var(--co2)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--co);color:#fff;padding:34px 0 30px}
+header p{margin:0;max-width:62ch;color:#dfe6ff}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:22px;padding-block:12px;white-space:nowrap;overflow-x:auto}
+nav a{text-decoration:none;font-weight:500;color:var(--ink)}nav a:hover{color:var(--co2)}
+@media(max-width:900px){nav{position:static}}
+section{padding:44px 0 20px;border-bottom:1px solid var(--line)}
+.lede{color:var(--mute);margin:0 0 22px;max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:18px 0}
+.figs div{background:var(--zone);padding:14px 16px}
+.num{font-size:34px;font-weight:600;color:var(--co2)}
+.figs small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:22px;margin-top:10px}
+.card{border:1px solid var(--line);padding:18px 20px;background:var(--bg)}
+.card.then{background:var(--zone)}
+.card h3{margin-top:0}
+.tag{font-size:13px;color:var(--mute);margin:-4px 0 10px}
+ul{padding-left:1.2em;margin:8px 0}li{margin:4px 0}
+.note{border-left:4px solid var(--warn);background:var(--zone);padding:10px 14px;margin:16px 0;font-size:15px}
+figure{margin:18px 0}figure img{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line)}
+figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--zone)}
+td.n{font-variant-numeric:tabular-nums;text-align:right}
+tr.best td{color:var(--co2);font-weight:600}
+details{border:1px solid var(--line);margin:14px 0}
+summary{cursor:pointer;padding:10px 14px;font-weight:600;min-height:44px}
+details pre{margin:0;padding:14px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--zone);max-height:520px}
+.copy{margin:0 14px 10px;font:inherit;font-size:14px;padding:6px 12px;min-height:36px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+/* simulator */
+.sim{border:1px solid var(--line);background:var(--zone);padding:14px;margin:18px 0}
+#belt{width:100%;height:230px;display:block;background:var(--bg);border:1px solid var(--line)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
+.steps span{padding:5px 10px;border:1px solid var(--line);background:var(--bg);border-radius:4px;font-size:14px;transition:background .15s}
+.steps span.on{background:var(--co);color:#fff;border-color:var(--co)}
+.steps i{font-style:normal;color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctl button,.ctl select{font:inherit;font-size:16px;min-height:44px;padding:6px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px}
+.ctl button.pri{background:var(--co);color:#fff;border-color:var(--co)}
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 6px}
+.counts div{background:var(--bg);border:1px solid var(--line);padding:6px 10px}
+.counts b{display:block;font-family:"Space Grotesk",sans-serif;font-size:24px}
+.counts small{color:var(--mute);font-size:13px}
+#log{font-size:13px;color:var(--mute);margin:6px 0 0;padding-left:1.2em;min-height:7.5em}
+#log .bad{color:var(--bad)}#log .man{color:var(--warn)}
+.en{background:var(--zone)}
+footer{padding:26px 0 40px;color:var(--mute);font-size:13px}
+@media(max-width:600px){table{font-size:13px}.counts{grid-template-columns:repeat(2,minmax(0,1fr))}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<div class="wrap" style="padding-top:24px">
+<h2>快递分拣机控制逻辑仿真</h2>
+<p class="lede">10 ms 扫描周期状态机，条码 / RFID / 称重三种信息融合。点“开始”运行，可切换识别规则。</p>
+<div class="sim">
+<div class="steps" id="steps"></div>
+<canvas id="belt" aria-label="分拣仿真动画：包裹在传送带上经过识别门后被推入目标区"></canvas>
+<div class="counts"><div><small>已处理</small><b id="k0">0</b></div><div><small>送对</small><b id="k1">0</b></div><div><small>送错</small><b id="k2">0</b></div><div><small>人工复核</small><b id="k3">0</b></div></div>
+<div class="ctl">
+<button class="pri" id="run">开始</button>
+<label for="pol">识别规则</label>
+<select id="pol"><option value="2">条码 + RFID + 称重</option><option value="1">条码 + RFID</option><option value="0">仅条码</option></select>
+<label for="spd">速度</label>
+<select id="spd"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+<button id="reset">清零</button>
+</div>
+<ol id="log" reversed></ol>
+<p class="tag" style="margin:6px 0 0">传感器误读率（设定值）：条码 4% 读不到、2% 读错；RFID 5% 读不到、3% 串读；称重误差 σ = 15 g。</p>
+</div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i);
+for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($(b.dataset.t).textContent);b.textContent='已复制'}catch(e){b.textContent='复制失败，请手动选择'}setTimeout(()=>b.textContent='复制代码',1600)});
+
+const ST=['空闲','检测到包裹','识别中','称重','决策','分拣执行','确认'];
+$('steps').innerHTML=ST.map((s,i)=>(i?'<i>→</i>':'')+`<span id="s${i}">${s}</span>`).join('');
+let stUntil=0,stCur=0;
+const setState=(i,hold=0)=>{const now=performance.now();if(now<stUntil&&!hold)return;stCur=i;stUntil=now+hold;for(let k=0;k<ST.length;k++)$('s'+k).classList.toggle('on',k===i)};
+setState(0);
+
+const BINS=['A 区','B 区','C 区','D 区'],COL=['#1240e0','#0f9d74','#d97706','#9333ea'],MAN=4;
+const N=400;let man=[],rnd=Math.random;
+const mk=()=>{man=Array.from({length:N},(_,i)=>({id:i,dest:Math.floor(rnd()*4),w:200+rnd()*4800}))};
+const gauss=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd());
+const wrong=id=>{let j=Math.floor(rnd()*N);return j===id?(j+1)%N:j};
+const sense=p=>{let u=rnd();const bar=u<.04?null:u<.06?wrong(p.id):p.id;u=rnd();const rf=u<.05?null:u<.08?wrong(p.id):p.id;return{bar,rf,w:p.w+15*gauss()}};
+const ok=(i,r)=>i!==null&&Math.abs(man[i].w-r.w)<=60;
+const fmt=i=>i===null?'未读到':'#'+i;
+const POL=[
+ r=>r.bar!==null?[man[r.bar].dest,'条码 '+fmt(r.bar)]:[MAN,'条码未读到'],
+ r=>{const{bar:b,rf:f}=r;if(b!==null&&f!==null)return b===f?[man[b].dest,'条码=RFID '+fmt(b)]:[MAN,`条码 ${fmt(b)} ≠ RFID ${fmt(f)}`];if(b!==null)return[man[b].dest,'仅条码 '+fmt(b)];if(f!==null)return[man[f].dest,'仅 RFID '+fmt(f)];return[MAN,'都未读到']},
+ r=>{const{bar:b,rf:f}=r;if(b!==null&&b===f)return ok(b,r)?[man[b].dest,`条码=RFID ${fmt(b)}，重量相符`]:[MAN,'ID 一致但重量不符'];const c=[...new Set([b,f])].filter(i=>ok(i,r));if(c.length===1)return[man[c[0]].dest,`条码 ${fmt(b)} / RFID ${fmt(f)}，按重量选 #${c[0]}`];return[MAN,`条码 ${fmt(b)} / RFID ${fmt(f)}，无法确认`]}
+];
+
+const cv=$('belt'),cx=cv.getContext('2d');
+let W=0,H=230;
+const size=()=>{const d=devicePixelRatio||1;W=cv.clientWidth;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};
+
+const BY=70,BH=34,EYE=.18,GATE=.32,BX=[.48,.6,.72,.84],MX=.97;
+let parcels=[],cnt=[0,0,0,0],next=0,running=false,last=0,spawnT=0,idx=0,logs=[];
+const reset=()=>{mk();parcels=[];cnt=[0,0,0,0];idx=0;logs=[];spawnT=0;render();draw()};
+const render=()=>{['k0','k1','k2','k3'].forEach((k,i)=>$(k).textContent=cnt[i]);$('log').innerHTML=logs.map(l=>`<li class="${l.c}">${l.t}</li>`).join('')};
+const addLog=(t,c='')=>{logs.unshift({t,c});logs=logs.slice(0,5);render()};
+
+function step(dt){
+ const sp=+$('spd').value,v=.11*sp;
+ spawnT-=dt*sp;
+ if(spawnT<=0){const p=man[idx%N];idx++;parcels.push({p,x:-.04,y:BY+BH/2,stage:0,dec:null,flash:0});spawnT=1.9}
+ for(const q of parcels){
+  if(q.stage<4)q.x+=v*dt;
+  if(q.stage===0&&q.x>=EYE){q.stage=1;setState(1,250/sp)}
+  if(q.stage===1&&q.x>=GATE){q.stage=2;q.r=sense(q.p);q.dec=POL[+$('pol').value](q.r);setState(2,180/sp);setTimeout(()=>setState(3,180/sp),180/sp);setTimeout(()=>setState(4,180/sp),360/sp);setTimeout(()=>setState(5,300/sp),540/sp)}
+  const tx=q.dec?(q.dec[0]===MAN?MX:BX[q.dec[0]]):1;
+  if(q.stage===2&&q.x>=tx){q.stage=4;q.x=tx;setState(6,250/sp);
+   const [b,why]=q.dec;let c='',res;
+   if(b===MAN){cnt[3]++;c='man';res='→ 人工复核'}else if(b===q.p.dest){cnt[1]++;res='→ '+BINS[b]+' ✓'}else{cnt[2]++;c='bad';res=`→ ${BINS[b]}（应去 ${BINS[q.p.dest]}）✗`;q.flash=1}
+   cnt[0]++;addLog(`包裹 #${q.p.id}：${why} ${res}`,c)}
+  if(q.stage===4){q.y+=160*dt*sp;if(q.y>H+20)q.gone=1}
+ }
+ parcels=parcels.filter(q=>!q.gone);
+ if(!parcels.some(q=>q.stage>=1&&q.stage<4))setState(0);
+}
+function draw(){
+ if(!W)return;
+ const ink=getComputedStyle(document.body).color||'#000',mute=getComputedStyle($('log')).color||'#666',line=getComputedStyle(cv).borderTopColor||'#ccc';
+ cx.clearRect(0,0,W,H);cx.font='12px Inter,"Noto Sans SC",sans-serif';
+ cx.fillStyle=line;cx.fillRect(0,BY,W,BH);
+ cx.strokeStyle=mute;cx.setLineDash([6,8]);cx.beginPath();cx.moveTo(0,BY+BH/2);cx.lineTo(W,BY+BH/2);cx.stroke();cx.setLineDash([]);
+ cx.fillStyle=mute;cx.textAlign='center';
+ cx.fillRect(EYE*W-1,BY-22,2,BH+30);cx.fillText('光电开关',EYE*W,BY-28);
+ cx.strokeStyle='#1240e0';cx.lineWidth=3;cx.strokeRect(GATE*W-18,BY-20,36,BH+26);cx.lineWidth=1;cx.fillStyle=ink;cx.fillText('条码 / RFID / 称重',GATE*W,BY-28);
+ BX.forEach((x,i)=>{cx.fillStyle=COL[i];cx.globalAlpha=.18;cx.fillRect(x*W-26,BY+BH+28,52,H-BY-BH-34);cx.globalAlpha=1;cx.fillRect(x*W-26,BY+BH+28,52,4);cx.fillText(BINS[i],x*W,H-10)});
+ cx.fillStyle=mute;cx.globalAlpha=.18;cx.fillRect(MX*W-22,BY+BH+28,40,H-BY-BH-34);cx.globalAlpha=1;cx.fillText('人工',MX*W-2,H-10);
+ for(const q of parcels){const s=22,x=q.x*W,y=q.y;cx.fillStyle=COL[q.p.dest];cx.fillRect(x-s/2,y-s/2,s,s);
+  if(q.flash){cx.strokeStyle='#e02424';cx.lineWidth=3;cx.strokeRect(x-s/2-3,y-s/2-3,s+6,s+6);cx.lineWidth=1}
+  cx.fillStyle='#fff';cx.font='10px Inter,sans-serif';cx.fillText(q.p.id,x,y+3);cx.font='12px Inter,"Noto Sans SC",sans-serif'}
+ cx.textAlign='left';cx.fillStyle=mute;cx.fillText('方块颜色 = 运单上的目标区',8,16);
+}
+function loop(t){if(!running)return;const dt=Math.min(.05,(t-last)/1000||0);last=t;step(dt);draw();requestAnimationFrame(loop)}
+$('run').addEventListener('click',()=>{running=!running;$('run').textContent=running?'暂停':'继续';if(running){last=performance.now();requestAnimationFrame(loop)}});
+$('reset').addEventListener('click',reset);
+$('pol').addEventListener('change',()=>{cnt=[0,0,0,0];logs=[];render()});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)$('spd').value='1';
+mk();size();draw();
+const ro=new ResizeObserver(()=>{size();draw()});ro.observe(cv);
+}
+</script>
+</body>
+</html>
